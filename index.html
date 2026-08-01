@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reality Swap Studio</title>
+<style>
+:root{
+  --bg:#090b10; --panel:#141823; --panel2:#1c2230; --line:#31394a;
+  --text:#f7f8fc; --muted:#aab2c3; --violet:#9b86ff; --mint:#66e4c2;
+  --rose:#ff829b; --gold:#f5c76f; --shadow:0 20px 60px rgba(0,0,0,.38);
+}
+*{box-sizing:border-box}
+body{
+  margin:0; min-height:100vh; color:var(--text);
+  font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  background:
+    radial-gradient(circle at 10% 0%,rgba(155,134,255,.18),transparent 28%),
+    radial-gradient(circle at 90% 10%,rgba(102,228,194,.12),transparent 25%),
+    var(--bg);
+}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+.shell{display:grid;grid-template-columns:260px minmax(0,1fr);min-height:100vh}
+.sidebar{
+  border-right:1px solid var(--line);background:rgba(12,15,22,.92);
+  padding:24px 18px;position:sticky;top:0;height:100vh
+}
+.brand h1{font-size:1.45rem;margin:0;letter-spacing:-.03em}
+.brand p{font-size:.82rem;color:var(--muted);line-height:1.45;margin:8px 0 22px}
+.nav{display:grid;gap:7px}
+.nav button{
+  border:1px solid transparent;background:transparent;color:var(--muted);
+  text-align:left;padding:11px 12px;border-radius:12px;font-weight:700
+}
+.nav button.active{background:rgba(155,134,255,.15);color:white;border-color:rgba(155,134,255,.35)}
+.sidebar-foot{position:absolute;left:18px;right:18px;bottom:18px}
+.status{font-size:.76rem;color:var(--muted);padding:10px;border:1px solid var(--line);border-radius:12px;background:#10141d}
+.main{padding:28px;max-width:1500px;width:100%;margin:0 auto}
+.topbar{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;margin-bottom:22px}
+.topbar h2{margin:0;font-size:clamp(1.8rem,3vw,3rem);letter-spacing:-.04em}
+.topbar p{color:var(--muted);margin:7px 0 0;max-width:760px;line-height:1.55}
+.actions{display:flex;gap:9px;flex-wrap:wrap}
+.btn{
+  border:1px solid var(--line);background:var(--panel2);color:white;border-radius:13px;
+  padding:11px 14px;font-weight:800
+}
+.btn.primary{background:linear-gradient(135deg,var(--violet),#7257ff);border:none}
+.btn.mint{background:linear-gradient(135deg,var(--mint),#2ab997);color:#06120f;border:none}
+.btn.ghost{background:transparent;color:var(--muted)}
+.btn.warn{background:#2b1a21;color:#ff9caf;border-color:#5d2d3a}
+.view{display:none}.view.active{display:block}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+@media(max-width:1000px){.shell{grid-template-columns:1fr}.sidebar{position:relative;height:auto;border-right:0;border-bottom:1px solid var(--line)}.nav{grid-template-columns:repeat(4,1fr)}.sidebar-foot{position:static;margin-top:14px}.grid2,.grid3{grid-template-columns:1fr}.main{padding:20px}}
+@media(max-width:640px){.nav{grid-template-columns:repeat(2,1fr)}.topbar{display:block}.actions{margin-top:15px}}
+.card{
+  background:rgba(20,24,35,.92);border:1px solid var(--line);border-radius:22px;
+  box-shadow:var(--shadow);overflow:hidden
+}
+.card-head{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px}
+.card-head h3{margin:0;font-size:1rem}.card-body{padding:18px}
+.drop{
+  min-height:330px;border:1px dashed #4a5369;border-radius:18px;background:#0e121a;
+  display:grid;place-items:center;text-align:center;padding:18px;position:relative;overflow:hidden
+}
+.drop.drag{border-color:var(--mint);background:rgba(102,228,194,.08)}
+.drop img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#0b0e14}
+.drop .placeholder{max-width:260px}
+.drop strong{display:block;font-size:1.05rem}.drop span{display:block;color:var(--muted);font-size:.84rem;line-height:1.45;margin-top:7px}
+.file-input{display:none}
+.field{display:grid;gap:7px;margin-bottom:13px}
+.field label{font-size:.82rem;color:var(--muted);font-weight:800}
+input,select,textarea{
+  width:100%;background:#0e1219;color:var(--text);border:1px solid #353e51;border-radius:11px;
+  padding:10px 11px;outline:none
+}
+input:focus,select:focus,textarea:focus{border-color:var(--violet)}
+textarea{min-height:100px;resize:vertical;line-height:1.5}
+.inline{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.range-row{display:grid;grid-template-columns:150px 1fr 46px;gap:12px;align-items:center;margin-bottom:14px}
+.range-row label{color:var(--muted);font-size:.85rem;font-weight:750}
+input[type=range]{padding:0;accent-color:var(--violet)}
+.value{font-size:.82rem;color:var(--mint);text-align:right;font-weight:800}
+.rule{
+  display:flex;gap:11px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)
+}
+.rule:last-child{border-bottom:0}.rule input{width:auto;margin-top:3px}.rule strong{display:block;font-size:.9rem}.rule span{display:block;color:var(--muted);font-size:.8rem;line-height:1.4;margin-top:3px}
+.prompt{
+  white-space:pre-wrap;background:#0c1017;border:1px solid var(--line);border-radius:18px;
+  padding:18px;min-height:520px;line-height:1.62
+}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.chip{border:1px solid var(--line);background:#10141d;color:var(--muted);border-radius:999px;padding:8px 11px;font-weight:750}
+.chip.active{border-color:var(--violet);background:rgba(155,134,255,.16);color:white}
+.beat{display:grid;grid-template-columns:40px 1fr;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}
+.beat-num{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:rgba(155,134,255,.16);color:#c9beff;font-weight:900}
+.beat h4{margin:0 0 4px}.beat p{margin:0;color:var(--muted);font-size:.86rem;line-height:1.48}
+.notice{padding:13px 14px;border-radius:14px;background:rgba(245,199,111,.09);border:1px solid rgba(245,199,111,.28);color:#f7d995;font-size:.84rem;line-height:1.45}
+.success{background:rgba(102,228,194,.08);border-color:rgba(102,228,194,.3);color:#9cf0d9}
+.library{display:grid;gap:10px}
+.idea{display:flex;justify-content:space-between;gap:12px;padding:12px;border:1px solid var(--line);border-radius:13px;background:#10141d}
+.idea span{font-size:.88rem;line-height:1.4}.idea button{border:0;background:transparent;color:var(--mint);font-weight:900}
+.modal-back{display:none;position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:30;place-items:center;padding:20px}
+.modal-back.open{display:grid}
+.modal{width:min(620px,100%);background:var(--panel);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow)}
+.modal-head,.modal-body,.modal-foot{padding:17px 19px}.modal-head{border-bottom:1px solid var(--line)}.modal-foot{border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:9px}
+.modal h3{margin:0}.small{font-size:.8rem;color:var(--muted);line-height:1.45}
+.toast{position:fixed;right:20px;bottom:20px;z-index:50;background:#10141d;border:1px solid var(--line);padding:12px 15px;border-radius:13px;opacity:0;transition:.2s;pointer-events:none}.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <h1>Reality Swap Studio</h1>
+      <p>Design the spell, calibrate the body, inherit the life.</p>
+    </div>
+    <nav class="nav">
+      <button class="active" data-view="characters">01 · Characters</button>
+      <button data-view="calibration">02 · Calibration</button>
+      <button data-view="story">03 · Story</button>
+      <button data-view="rules">04 · Rules</button>
+      <button data-view="storyboard">05 · Storyboard</button>
+      <button data-view="prompt">06 · Prompt</button>
+      <button data-view="ideas">07 · AI Ideas</button>
+      <button data-view="settings">08 · Settings</button>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="status" id="status">Offline idea library ready.</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <section class="view active" id="characters">
+      <div class="topbar"><div><h2>Swapper & Target</h2><p>Drop in the two identity references. The Swapper supplies the recognizable identity. The Target supplies the life, wardrobe, physical footprint, and social role.</p></div><div class="actions"><button class="btn ghost" onclick="clearImages()">Clear Images</button></div></div>
+      <div class="grid2">
+        <article class="card">
+          <div class="card-head"><h3>SWAPPER CREF</h3><span class="small">Identity source</span></div>
+          <div class="card-body">
+            <label class="drop" id="swapperDrop">
+              <input class="file-input" id="swapperFile" type="file" accept="image/*">
+              <div class="placeholder"><strong>Drop Swapper image here</strong><span>Face identity, expressions, recognizable features, voice identity, and personality anchor.</span></div>
+            </label>
+            <div class="inline" style="margin-top:14px">
+              <div class="field"><label>Name</label><input id="swapperName" value="The Swapper"></div>
+              <div class="field"><label>Original stature</label><input id="swapperStature" placeholder="e.g. 6'0, broad-shouldered"></div>
+            </div>
+            <div class="field"><label>Identity notes</label><textarea id="swapperNotes" placeholder="Distinctive face, hairstyle, voice, mannerisms, personality..."></textarea></div>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-head"><h3>TARGET CREF</h3><span class="small">Life source</span></div>
+          <div class="card-body">
+            <label class="drop" id="targetDrop">
+              <input class="file-input" id="targetFile" type="file" accept="image/*">
+              <div class="placeholder"><strong>Drop Target image here</strong><span>Height, proportions, wardrobe, hairstyle, accessories, posture, environment, and social identity.</span></div>
+            </label>
+            <div class="inline" style="margin-top:14px">
+              <div class="field"><label>Target name or role</label><input id="targetName" placeholder="e.g. Emma, flight attendant"></div>
+              <div class="field"><label>Target stature</label><input id="targetStature" placeholder="e.g. 5'3, petite frame"></div>
+            </div>
+            <div class="field"><label>Wardrobe & life notes</label><textarea id="targetNotes" placeholder="Clothing, footwear, jewelry, hairstyle, profession, relationships, location..."></textarea></div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="view" id="calibration">
+      <div class="topbar"><div><h2>Physical Calibration</h2><p>The spell rebuilds the Swapper within the Target’s physical footprint while preserving his own recognizable facial identity.</p></div></div>
+      <div class="grid2">
+        <article class="card"><div class="card-head"><h3>Calibration Strength</h3></div><div class="card-body" id="sliders"></div></article>
+        <article class="card"><div class="card-head"><h3>Wardrobe Transfer</h3></div><div class="card-body">
+          <div class="field"><label>Transfer method</label><select id="wardrobeMethod">
+            <option>Physical clothing exchange during frozen time, followed by magical tailoring</option>
+            <option>Wardrobe transfers in a restrained pulse of magic during calibration</option>
+            <option>The Swapper dresses in the Target's clothing before occupying the exact footprint</option>
+          </select></div>
+          <div class="field"><label>Included articles</label><textarea id="wardrobeItems">Complete visible outfit, underlayers where relevant, shoes, hosiery, jewelry, glasses, watch, handbag, hair accessories, and carried personal items.</textarea></div>
+          <div class="notice success">The prompt will explicitly prevent stretched fabric, incorrect hems, oversized footwear, floating accessories, clipping, and anatomy mismatches.</div>
+        </div></article>
+      </div>
+    </section>
+
+    <section class="view" id="story">
+      <div class="topbar"><div><h2>Scene Builder</h2><p>Choose the life, the spell, the complication, and the first unsettling moment after time restarts.</p></div><div class="actions"><button class="btn primary" onclick="randomizeStory()">🎲 Randomize Story</button></div></div>
+      <div class="grid3" id="storyFields"></div>
+      <article class="card" style="margin-top:18px"><div class="card-head"><h3>Custom Direction</h3></div><div class="card-body"><textarea id="customDirection" placeholder="Add any special scene, emotional, visual, or continuity instructions..."></textarea></div></article>
+    </section>
+
+    <section class="view" id="rules">
+      <div class="topbar"><div><h2>Universe Constitution</h2><p>These canonical rules are automatically injected into every finished prompt.</p></div></div>
+      <article class="card"><div class="card-body" id="ruleList"></div></article>
+    </section>
+
+    <section class="view" id="storyboard">
+      <div class="topbar"><div><h2>Storyboard Beats</h2><p>A repeatable rhythm for showing the physical exchange clearly without losing atmosphere.</p></div></div>
+      <article class="card"><div class="card-body" id="beats"></div></article>
+    </section>
+
+    <section class="view" id="prompt">
+      <div class="topbar"><div><h2>Prompt Forge</h2><p>Generate a production-ready prompt with the CREF roles, calibration logic, wardrobe rules, and story beats already embedded.</p></div><div class="actions"><button class="btn primary" onclick="generatePrompt()">Generate</button><button class="btn" onclick="copyPrompt()">Copy</button><button class="btn" onclick="downloadPrompt()">Save .txt</button></div></div>
+      <div class="tabs" id="formatTabs">
+        <button class="chip active" data-format="cinematic">Cinematic</button>
+        <button class="chip" data-format="structured">Production</button>
+        <button class="chip" data-format="json">JSON</button>
+        <button class="chip" data-format="image">Image Still</button>
+      </div>
+      <div class="prompt" id="promptOutput"></div>
+    </section>
+
+    <section class="view" id="ideas">
+      <div class="topbar"><div><h2>Fresh-Idea Engine</h2><p>Use the built-in library offline or ask AI for new options when the familiar ones start gathering dust.</p></div><div class="actions"><button class="btn mint" onclick="openIdeaModal()">✨ Generate Fresh Options</button></div></div>
+      <div class="grid2">
+        <article class="card"><div class="card-head"><h3>Saved Fresh Ideas</h3><button class="btn ghost" onclick="clearIdeas()">Clear</button></div><div class="card-body"><div class="library" id="ideaLibrary"></div></div></article>
+        <article class="card"><div class="card-head"><h3>How AI Expansion Works</h3></div><div class="card-body">
+          <p class="small">The local server asks for compact JSON lists and adds the returned ideas to your selectors. Previously generated ideas are included in the request so repetition is reduced.</p>
+          <div class="notice">Best security: set <b>OPENAI_API_KEY</b> in the local server environment. Local Session Key mode is available for convenience, but it is intended only for a trusted personal computer.</div>
+        </div></article>
+      </div>
+    </section>
+
+    <section class="view" id="settings">
+      <div class="topbar"><div><h2>Settings</h2><p>Control the output format, AI connection, and local project storage.</p></div></div>
+      <div class="grid2">
+        <article class="card"><div class="card-head"><h3>AI Connection</h3></div><div class="card-body">
+          <div class="field"><label>Model</label><input id="modelName" value="gpt-5.2"></div>
+          <div class="field"><label>Local session API key</label><input id="apiKey" type="password" placeholder="Paste key for this local server session"></div>
+          <button class="btn mint" onclick="setSessionKey()">Set Session Key</button>
+          <p class="small">The page sends the key once to your local server. The server keeps it only in memory and returns an opaque session token. Stopping the server clears it.</p>
+          <div class="notice">Do not use Session Key mode on a public deployment. For hosted use, configure the key as a protected server environment secret.</div>
+        </div></article>
+        <article class="card"><div class="card-head"><h3>Project</h3></div><div class="card-body">
+          <button class="btn" onclick="saveProject()">Save Project JSON</button>
+          <label class="btn ghost" style="display:inline-block;margin-left:8px">Load Project<input id="loadProject" type="file" accept=".json" hidden></label>
+          <p class="small">CREF images are not placed inside the project JSON. Their role instructions and your written identity notes are saved.</p>
+        </div></article>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="modal-back" id="ideaModal">
+  <div class="modal">
+    <div class="modal-head"><h3>Generate Fresh Options</h3></div>
+    <div class="modal-body">
+      <div class="field"><label>Category</label><select id="ideaCategory">
+        <option value="setting">Setting</option><option value="targetRole">Target role</option><option value="cost">Magical cost</option>
+        <option value="freezeVisual">Frozen-world visual</option><option value="ending">Ending beat</option><option value="complication">Complication</option>
+      </select></div>
+      <div class="field"><label>Number of ideas</label><input id="ideaCount" type="number" min="3" max="20" value="10"></div>
+      <div class="field"><label>Creative direction</label><textarea id="ideaDirection" placeholder="e.g. emotionally intimate, female target roles, small-town settings, avoid hospitals..."></textarea></div>
+    </div>
+    <div class="modal-foot"><button class="btn ghost" onclick="closeIdeaModal()">Cancel</button><button class="btn mint" onclick="generateIdeas()">Generate</button></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const options={
+ setting:["a crowded downtown crosswalk at golden hour","an airport terminal moments before boarding","a quiet hospital corridor during the night shift","a boutique just before closing","a rain-soaked street beneath neon signs","a suburban kitchen during a family gathering","a formal gala in a restored hotel","a small-town café during the morning rush"],
+ targetRole:["a confident young woman coordinating the room","an exhausted emergency-room nurse","a sharply dressed executive","a bride moments before walking down the aisle","a flight attendant greeting passengers","a local detective studying the crowd","a musician preparing to step onstage","a bookstore owner who knows everyone"],
+ trigger:["a deliberate snap of his fingers","a whispered phrase in an unknown language","pressing two fingers against his wrist","closing his eyes and counting backward from three","drawing a small circle in the air","touching a silver coin in his pocket"],
+ freezeVisual:["rain hangs motionless and fabric stops mid-sway","sound collapses into silence while dust floats like stars","people become living statues while screens continue glowing","the world loses color except for the Swapper","reflections continue moving a fraction too late","every clock stops at the same second"],
+ cost:["memories from the borrowed life begin bleeding into his own","each swap erases one detail from his original life","the displaced Target awakens inside the Swapper's abandoned life","he cannot leave until he understands the role's emotional burden","the longer he stays, the harder it becomes to remember his real name","one person in every life can see the truth"],
+ complication:["the Target was expected to make a life-changing decision","someone close to the Target senses a subtle difference","the Swapper inherits an urgent responsibility with no context","the frozen Target begins moving before time resumes","the life looks perfect but contains a hidden danger","the Swapper discovers the Target was planning to disappear"],
+ ending:["Someone smiles and says, “There you are. We were waiting for you.”","A loved one takes his hand and calls him by the Target's name.","His phone unlocks to a life he has never seen.","His reflection is the only place his original stature remains.","A stranger whispers, “You do not belong here.”","The displaced Target opens their eyes somewhere else."],
+ tone:["dreamlike and emotionally intimate","mysterious urban fantasy","tense psychological suspense","playful magical realism","melancholy and reflective","romantic, uncanny, and quietly dangerous"],
+ camera:["smooth handheld tracking with subtle smartphone realism","a slow cinematic push-in with shallow depth of field","a continuous Steadicam move through frozen time","restrained 35mm film texture with soft grain","intimate close-ups followed by one wide reveal","a floating camera circling the frozen subjects"],
+ duration:["10-second vertical video","15-second vertical video","20-second cinematic short","30-second micro-scene","60-second proof-of-concept sequence"]
+};
+const labels={setting:"Setting",targetRole:"Target Role",trigger:"Freeze Trigger",freezeVisual:"Frozen World",cost:"Magical Cost",complication:"Complication",ending:"Final Beat",tone:"Tone",camera:"Camera",duration:"Duration"};
+const rules=[
+ ["Identity continuity","The Swapper retains his own recognizable face, expressions, voice identity, and inner consciousness."],
+ ["Physical footprint","The spell recalibrates height, eye line, frame, proportions, limb length, hands, feet, posture, and weight distribution to the Target's spatial footprint."],
+ ["No exact body copy","The calibrated body remains a scaled, life-compatible version of the Swapper rather than an anatomical duplicate of the Target."],
+ ["Wardrobe continuity","The complete Target wardrobe and personal styling fit the calibrated Swapper naturally, including footwear, jewelry, glasses, hosiery, accessories, and carried items."],
+ ["Movement familiarity","The spell grants balance, walking mechanics, dominant-hand adaptation, and practical familiarity with the Target's clothing and footwear."],
+ ["No personal knowledge","The spell does not automatically grant names, passwords, relationships, memories, emotional history, or professional knowledge."],
+ ["Reality rewrite","Only after time resumes, records, relationships, photographs, and collective memory accept the Swapper as the Target."],
+ ["Audience rule","The audience may see the Swapper's preserved identity while characters perceive the original Target, according to the selected visual treatment."],
+ ["Physical exchange","The Swapper must physically occupy the exact position and role of the frozen Target. No teleportation shortcut."],
+ ["Target displacement","The Target is physically moved out of position and remains part of the story's magical consequence."]
+];
+const beats=[
+ ["Notice","The Swapper notices a life that draws his attention."],["Freeze","He performs the trigger. Motion and sound collapse."],
+ ["Approach","He moves alone through the suspended world and studies the Target."],["Exchange","He moves the Target aside and occupies the exact position."],
+ ["Wardrobe","The clothing and personal items transfer through physical exchange or controlled magic."],["Calibration","His body quietly restructures to the Target's physical footprint while his identity remains recognizable."],
+ ["Resume","Time restarts. Reality rewrites itself without spectacle."],["First Contact","Someone immediately treats him as the Target."],
+ ["Consequence","The new life's complication or magical cost surfaces."]
+];
+const sliderDefs=[["height","Height & eye line",100],["proportions","Body proportions",100],["wardrobe","Wardrobe fit",100],["posture","Posture & weight distribution",100],["movement","Walking & balance",85],["muscle","Practical muscle memory",75],["memories","Target memories",0],["personality","Target personality",0],["knowledge","Target knowledge",0]];
+let format="cinematic", sessionToken="", swapperImageName="", targetImageName="";
+
+function init(){
+ document.querySelectorAll(".nav button").forEach(b=>b.onclick=()=>showView(b.dataset.view,b));
+ buildDrops(); buildSliders(); buildStory(); buildRules(); buildBeats(); renderIdeas(); bindTabs(); generatePrompt();
+ document.getElementById("loadProject").onchange=loadProject;
+}
+function showView(id,btn){document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));document.getElementById(id).classList.add("active");document.querySelectorAll(".nav button").forEach(b=>b.classList.remove("active"));btn.classList.add("active")}
+function buildDrops(){
+ [["swapper","swapperFile","swapperDrop"],["target","targetFile","targetDrop"]].forEach(([type,inputId,dropId])=>{
+  const input=document.getElementById(inputId),drop=document.getElementById(dropId);
+  input.onchange=()=>preview(type,input.files[0],drop);
+  ["dragenter","dragover"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("drag")}));
+  ["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove("drag")}));
+  drop.addEventListener("drop",e=>{const f=e.dataTransfer.files[0];if(f)preview(type,f,drop)});
+ });
+}
+function preview(type,file,drop){
+ if(!file||!file.type.startsWith("image/"))return;
+ const img=document.createElement("img");img.src=URL.createObjectURL(file);
+ drop.querySelectorAll("img").forEach(i=>i.remove());drop.appendChild(img);
+ if(type==="swapper")swapperImageName=file.name;else targetImageName=file.name;
+}
+function clearImages(){document.querySelectorAll(".drop img").forEach(i=>i.remove());swapperImageName=targetImageName="";toast("CREF previews cleared")}
+function buildSliders(){
+ document.getElementById("sliders").innerHTML=sliderDefs.map(([id,label,val])=>`<div class="range-row"><label>${label}</label><input id="cal_${id}" type="range" min="0" max="100" value="${val}" oninput="document.getElementById('val_${id}').textContent=this.value+'%'"><div class="value" id="val_${id}">${val}%</div></div>`).join("");
+}
+function buildStory(){
+ document.getElementById("storyFields").innerHTML=Object.keys(options).map(k=>`<article class="card"><div class="card-head"><h3>${labels[k]}</h3><button class="btn ghost" onclick="randomOne('${k}')">🎲</button></div><div class="card-body"><select id="story_${k}">${options[k].map(v=>`<option>${escapeHtml(v)}</option>`).join("")}</select></div></article>`).join("");
+}
+function buildRules(){document.getElementById("ruleList").innerHTML=rules.map((r,i)=>`<label class="rule"><input id="rule_${i}" type="checkbox" checked><div><strong>${r[0]}</strong><span>${r[1]}</span></div></label>`).join("")}
+function buildBeats(){document.getElementById("beats").innerHTML=beats.map((b,i)=>`<div class="beat"><div class="beat-num">${i+1}</div><div><h4>${b[0]}</h4><p>${b[1]}</p></div></div>`).join("")}
+function bindTabs(){document.querySelectorAll("#formatTabs .chip").forEach(c=>c.onclick=()=>{document.querySelectorAll("#formatTabs .chip").forEach(x=>x.classList.remove("active"));c.classList.add("active");format=c.dataset.format;generatePrompt()})}
+function randomOne(k){const s=document.getElementById("story_"+k);s.selectedIndex=Math.floor(Math.random()*s.options.length)}
+function randomizeStory(){Object.keys(options).forEach(randomOne);generatePrompt();toast("Story randomized")}
+function val(id){return document.getElementById(id)?.value?.trim()||""}
+function selectedRules(){return rules.filter((_,i)=>document.getElementById("rule_"+i).checked).map(r=>r[1])}
+function calibration(){
+ const o={};sliderDefs.forEach(([id,label])=>o[label]=Number(document.getElementById("cal_"+id).value));return o;
+}
+function context(){
+ const story={};Object.keys(options).forEach(k=>story[k]=val("story_"+k));
+ return {
+  swapper:{name:val("swapperName")||"The Swapper",cref:swapperImageName||"REFERENCE A",stature:val("swapperStature"),notes:val("swapperNotes")},
+  target:{name:val("targetName")||story.targetRole,cref:targetImageName||"REFERENCE B",stature:val("targetStature"),notes:val("targetNotes")},
+  story,calibration:calibration(),wardrobeMethod:val("wardrobeMethod"),wardrobeItems:val("wardrobeItems"),
+  rules:selectedRules(),custom:val("customDirection")
+ };
+}
+function generatePrompt(){
+ const c=context(),s=c.story;
+ const cref=`Use attached ${c.swapper.cref} as SWAPPER CREF and attached ${c.target.cref} as TARGET CREF.
+
+SWAPPER CREF ROLE
+Preserve ${c.swapper.name}'s recognizable facial identity, expressions, voice identity, and inner consciousness.${c.swapper.stature?` Original stature: ${c.swapper.stature}.`:""}${c.swapper.notes?` Identity notes: ${c.swapper.notes}`:""}
+
+TARGET CREF ROLE
+Use the Target as the source for social identity, height, physical footprint, wardrobe, styling, hairstyle, accessories, posture, environment, and life context.${c.target.stature?` Target stature: ${c.target.stature}.`:""}${c.target.notes?` Target notes: ${c.target.notes}`:""}`;
+ const cal=`PHYSICAL CALIBRATION
+Rebuild the Swapper as a scaled, life-compatible version of himself inside the Target's physical footprint. Match the Target's height and eye line, frame scale, limb length, hand and foot size, posture, center of gravity, weight distribution, and spatial presence. Preserve the Swapper's own recognizable face and identity. Do not create an exact anatomical duplicate of the Target.
+
+Calibration settings:
+${Object.entries(c.calibration).map(([k,v])=>`- ${k}: ${v}%`).join("\n")}
+
+WARDROBE
+${c.wardrobeMethod}. Transfer and naturally fit: ${c.wardrobeItems}
+All seams, hems, waistbands, sleeves, shoes, hosiery, jewelry, glasses, and accessories must fit the calibrated body correctly. No stretching, clipping, floating fabric, oversized footwear, incorrect hem lengths, or anatomy conflicts.`;
+ const universe=`CANONICAL RULES
+${c.rules.map(x=>"- "+x).join("\n")}`;
+ let out="";
+ if(format==="cinematic"){
+ out=`Create a ${s.duration} with a ${s.tone} atmosphere.
+
+${cref}
+
+SCENE
+The scene takes place in ${s.setting}. The Swapper notices ${c.target.name}, ${s.targetRole}. He freezes time using ${s.trigger}. ${capitalize(s.freezeVisual)}.
+
+He moves through the silent frozen environment, physically relocates the Target, transfers the Target's clothing and personal items, and occupies the exact footprint they left behind.
+
+${cal}
+
+Time resumes. Everyone instantly accepts the Swapper as the Target and remembers him as having always occupied this life. The immediate complication is that ${s.complication}. The magical cost is that ${s.cost}.
+
+Film with ${s.camera}. Show the physical exchange and calibration clearly but elegantly. The calibration should feel quiet, precise, and uncanny rather than grotesque or explosive.
+
+FINAL BEAT
+${s.ending}
+
+${universe}
+
+NEGATIVE CONSTRAINTS
+No face swap that replaces the Swapper's identity. No full transformation into an exact copy of the Target. No preserved original height when calibration is active. No mismatched clothing scale. No instant unexplained teleportation. No missing Target. No accidental duplication of either person.${c.custom?`\n\nCUSTOM DIRECTION\n${c.custom}`:""}`;
+ } else if(format==="structured"){
+ out=`REALITY SWAP PRODUCTION PROMPT
+
+FORMAT
+- ${s.duration}
+- Tone: ${s.tone}
+- Camera: ${s.camera}
+
+REFERENCES
+${cref}
+
+STORY ACTION
+1. Location: ${s.setting}
+2. Target role: ${s.targetRole}
+3. Freeze trigger: ${s.trigger}
+4. Frozen visual: ${s.freezeVisual}
+5. Physical exchange: move Target aside, transfer wardrobe and items, occupy exact footprint
+6. Calibration: apply the settings below before time resumes
+7. Reality rewrite: everyone accepts the Swapper as the Target
+8. Complication: ${s.complication}
+9. Cost: ${s.cost}
+10. Ending: ${s.ending}
+
+${cal}
+
+${universe}
+
+PROHIBITIONS
+- No replacement of the Swapper's recognizable face
+- No exact anatomical duplication of the Target
+- No incorrect eye line, footwear size, garment fit, or environmental scale
+- No body horror
+- No teleportation shortcut
+- No vanished or duplicated Target${c.custom?`\n\nCUSTOM DIRECTION\n${c.custom}`:""}`;
+ } else if(format==="image"){
+ out=`Create a single cinematic still from the Reality Swap sequence.
+
+${cref}
+
+MOMENT
+Show the instant immediately after physical calibration but before time resumes in ${s.setting}. The displaced Target remains frozen nearby. The Swapper stands in the Target's exact former position, wearing the Target's complete wardrobe and accessories.
+
+${cal}
+
+The Swapper must retain his own recognizable face while matching the Target's height, eye line, body scale, posture, shoe size, and spatial footprint. ${capitalize(s.freezeVisual)}. Visual tone: ${s.tone}. Camera treatment: ${s.camera}.
+
+The image must communicate that the wardrobe belongs to the Target yet now fits the calibrated Swapper perfectly. No text, labels, split screen, diagrams, body horror, face replacement, floating clothing, or duplicate people.${c.custom?`\n\nAdditional direction: ${c.custom}`:""}`;
+ } else {
+ out=JSON.stringify({title:"Reality Swap Studio Prompt",references:{swapper:c.swapper,target:c.target},scene:s,physical_calibration:c.calibration,wardrobe:{method:c.wardrobeMethod,items:c.wardrobeItems},canonical_rules:c.rules,custom_direction:c.custom,negative_constraints:["Preserve Swapper facial identity","Do not exact-copy Target anatomy","No mismatched eye line or wardrobe fit","No body horror","No teleportation shortcut","No duplicated or missing Target"]},null,2);
+ }
+ document.getElementById("promptOutput").textContent=out;
+ return out;
+}
+function capitalize(s){return s.charAt(0).toUpperCase()+s.slice(1)}
+function escapeHtml(s){return s.replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m]))}
+async function copyPrompt(){const t=generatePrompt();await navigator.clipboard.writeText(t);toast("Prompt copied")}
+function downloadPrompt(){const blob=new Blob([generatePrompt()],{type:"text/plain"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="reality-swap-prompt.txt";a.click();URL.revokeObjectURL(a.href)}
+function saveProject(){const blob=new Blob([JSON.stringify(context(),null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="reality-swap-project.json";a.click();URL.revokeObjectURL(a.href)}
+async function loadProject(e){try{const p=JSON.parse(await e.target.files[0].text());document.getElementById("swapperName").value=p.swapper?.name||"";document.getElementById("swapperStature").value=p.swapper?.stature||"";document.getElementById("swapperNotes").value=p.swapper?.notes||"";document.getElementById("targetName").value=p.target?.name||"";document.getElementById("targetStature").value=p.target?.stature||"";document.getElementById("targetNotes").value=p.target?.notes||"";Object.entries(p.story||{}).forEach(([k,v])=>{const s=document.getElementById("story_"+k);if(s){let o=[...s.options].find(x=>x.value===v);if(!o){o=new Option(v,v);s.add(o)}s.value=v}});document.getElementById("customDirection").value=p.custom||"";generatePrompt();toast("Project loaded")}catch(err){toast("Could not load project")}}
+function openIdeaModal(){document.getElementById("ideaModal").classList.add("open")}
+function closeIdeaModal(){document.getElementById("ideaModal").classList.remove("open")}
+async function setSessionKey(){
+ const key=val("apiKey");if(!key)return toast("Paste a key first");
+ try{const r=await fetch("/api/session-key",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({key})});const j=await r.json();if(!r.ok)throw Error(j.error||"Failed");sessionToken=j.sessionToken;document.getElementById("apiKey").value="";document.getElementById("status").textContent="AI session connected.";toast("Session key set")}catch(e){toast(e.message)}
+}
+async function generateIdeas(){
+ const category=val("ideaCategory"),count=Number(val("ideaCount")),direction=val("ideaDirection");
+ const previous=JSON.parse(localStorage.getItem("rssIdeas")||"[]").filter(x=>x.category===category).map(x=>x.text);
+ try{
+  document.getElementById("status").textContent="Generating fresh ideas...";
+  const r=await fetch("/api/ideas",{method:"POST",headers:{"Content-Type":"application/json","X-Session-Token":sessionToken},body:JSON.stringify({category,count,direction,previous,model:val("modelName")})});
+  const j=await r.json();if(!r.ok)throw Error(j.error||"Generation failed");
+  const all=JSON.parse(localStorage.getItem("rssIdeas")||"[]");
+  j.ideas.forEach(text=>all.unshift({category,text,id:crypto.randomUUID()}));
+  localStorage.setItem("rssIdeas",JSON.stringify(all.slice(0,300)));
+  if(options[category])j.ideas.forEach(text=>{if(!options[category].includes(text))options[category].push(text)});
+  buildStory();renderIdeas();closeIdeaModal();document.getElementById("status").textContent="Fresh ideas added.";toast(`${j.ideas.length} ideas added`);
+ }catch(e){document.getElementById("status").textContent="AI connection unavailable.";toast(e.message)}
+}
+function renderIdeas(){
+ const ideas=JSON.parse(localStorage.getItem("rssIdeas")||"[]"),host=document.getElementById("ideaLibrary");
+ host.innerHTML=ideas.length?ideas.map(i=>`<div class="idea"><span><b>${labels[i.category]||i.category}:</b> ${escapeHtml(i.text)}</span><button onclick='useIdea(${JSON.stringify(i.category)},${JSON.stringify(i.text)})'>Use</button></div>`).join(""):`<div class="small">No AI-generated ideas saved yet.</div>`;
+}
+function useIdea(category,text){if(!options[category])return toast("This idea is saved for reference");if(!options[category].includes(text))options[category].push(text);buildStory();document.getElementById("story_"+category).value=text;showView("story",document.querySelector('[data-view="story"]'));toast("Idea added to scene")}
+function clearIdeas(){localStorage.removeItem("rssIdeas");renderIdeas();toast("Fresh-idea library cleared")}
+function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),1800)}
+init();
+</script>
+</body>
+</html>
