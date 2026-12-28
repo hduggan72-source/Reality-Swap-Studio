@@ -180,11 +180,15 @@ async function api(path,payload){
  try{r=await fetch(path,{method:payload?"POST":"GET",headers:{...(payload&&{"Content-Type":"application/json"}),"X-Session-Token":sessionToken},body:payload&&JSON.stringify(payload)})}
  catch{throw new Error("The studio server is not running. Start it with npm start.")}
  const j=await r.json().catch(()=>null);
- if(!r.ok||!j)throw new Error(j?.error||"The request failed. Try again.");
+ if(!r.ok||!j)throw Object.assign(new Error(j?.error||"The request failed. Try again."),{status:r.status});
  return j;
 }
 async function refreshStatus(){
- try{const s=await api("/api/status");ai=s.ai;defaultModel=s.defaultModel}catch{ai="none"}
+ try{const s=await api("/api/status");ai=s.ai;defaultModel=s.defaultModel}
+ // GitHub Pages serves the files without server.mjs, so AI cannot be connected there.
+ catch(e){ai=e.status===404?"unavailable":"none"}
+ $("staticNote").hidden=ai!=="unavailable";
+ $("aiButton").hidden=ai==="unavailable";
  renderAi();
 }
 // What the AI sees. Photos never leave the browser.
@@ -225,6 +229,7 @@ const aiTasks={
 };
 const running=new Set();
 async function runAi(btn){
+ if(ai==="unavailable")return toast("AI works in the live studio, linked at the top of this page.");
  if(ai==="none"){$("settings").showModal();return}
  const name=btn.dataset.ai,id=[name,btn.dataset.who,btn.dataset.field].join(":");
  if(running.has(id))return;
