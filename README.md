@@ -22,6 +22,8 @@ Open http://localhost:3000. Click **Connect AI** to add an OpenAI key, or set `O
 | `PORT` | Port | `3000` |
 | `HOST` | Address to listen on | `127.0.0.1` (`0.0.0.0` on Render) |
 
+On GitHub Pages there is no server, so the AI buttons are off and the page links to the live studio in Creative Studios Suite.
+
 There is no login. If you host this publicly with `OPENAI_API_KEY` set, anyone with the address can spend your API credit.
 
 ## Code
