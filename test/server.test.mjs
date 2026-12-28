@@ -80,3 +80,21 @@ test("reports upstream errors, refusals, and unusable answers", async () => {
   reply = {data: {items: ""}};
   assert.equal((await ai("wardrobe", {})).status, 502);
 });
+
+test("storyboard requests carry the swap settings", async () => {
+  reply = {data: {beats: [{title: "Freeze", description: "Still."}]}};
+  await ai("storyboard", {project: {wardrobeMethod: "METHOD", calibration: {"Target memories": 40}, rules: ["RULE"]}});
+  for (const x of ["METHOD", "Target memories 40%", "RULE"]) assert.ok(lastRequest.body.input.includes(x), x);
+});
+
+test("long text is sent whole or refused, never cut", async () => {
+  reply = {data: {prompt: "y"}};
+  assert.equal((await ai("polish", {text: "x".repeat(40_000) + "END"})).status, 200);
+  assert.ok(lastRequest.body.input.endsWith("END"));
+  const r = await ai("polish", {text: "x".repeat(60_001)});
+  assert.equal(r.status, 400);
+  assert.match((await r.json()).error, /too long/);
+  reply = {data: {stature: "s", notes: "n"}};
+  await ai("character", {who: "target", project: {target: {notes: "x".repeat(5000) + "END"}}});
+  assert.ok(lastRequest.body.input.includes("END"));
+});

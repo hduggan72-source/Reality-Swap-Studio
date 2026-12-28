@@ -24,7 +24,12 @@ Write concrete, filmable, original material. Every character is an adult. Keep e
 
 const str = {type: "string"};
 const object = properties => ({type: "object", properties, required: Object.keys(properties), additionalProperties: false});
-const clip = (value, max = 2000) => typeof value === "string" ? value.trim().slice(0, max) : "";
+// Refuse long text rather than cutting it: a silently shortened note loses the user's facts.
+const readText = (value, label, max = 20_000) => {
+  const text = typeof value === "string" ? value.trim() : "";
+  if (text.length > max) throw new InputError(`${label} is too long for AI (${text.length.toLocaleString("en-US")} of ${max.toLocaleString("en-US")} characters). Shorten it and try again.`);
+  return text;
+};
 const needText = value => {
   if (typeof value !== "string" || !value.trim()) throw new Error("missing text");
   return value.trim();
@@ -33,18 +38,23 @@ const needText = value => {
 // Scene phrases are dropped mid-sentence into templates that add their own period.
 const scenePhrase = (field, value) => field === "ending" ? needText(value) : needText(value).replace(/\.+$/, "");
 
-function projectNotes(p = {}) {
+function projectNotes(p, {swap = false} = {}) {
   p = p && typeof p === "object" ? p : {};
   const lines = [];
-  const add = (label, value, max) => { const v = clip(value, max); if (v) lines.push(`- ${label}: ${v}`); };
+  const add = (label, value) => { const v = readText(value, label); if (v) lines.push(`- ${label}: ${v}`); };
   add("Scene idea", p.premise);
   for (const [key, label] of [["swapper", "Swapper"], ["target", "Target"]]) {
-    add(`${label} name or role`, p[key]?.name, 200);
-    add(`${label} stature`, p[key]?.stature, 300);
+    add(`${label} name or role`, p[key]?.name);
+    add(`${label} stature`, p[key]?.stature);
     add(`${label} notes`, p[key]?.notes);
   }
-  for (const key of Object.keys(STORY_FIELDS)) add(key, p.story?.[key], 500);
+  for (const key of Object.keys(STORY_FIELDS)) add(key, p.story?.[key]);
   add("Wardrobe", p.wardrobeItems);
+  if (swap) {
+    add("Wardrobe transfer method", p.wardrobeMethod);
+    add("Calibration (how much of the Target he takes on)", Object.entries(p.calibration || {}).map(([k, v]) => `${k} ${v}%`).join(", "));
+    add("Canon rules", (Array.isArray(p.rules) ? p.rules : []).join(" "));
+  }
   add("Custom direction", p.custom);
   return lines.length ? `Project notes:\n${lines.join("\n")}` : "Project notes: none yet.";
 }
@@ -55,7 +65,7 @@ export const TASKS = {
   // Alternatives for a single scene field.
   options({field, project, avoid}) {
     if (!Object.hasOwn(STORY_FIELDS, field)) throw new InputError("Unknown scene field.");
-    const used = (Array.isArray(avoid) ? avoid : []).map(x => clip(x, 200)).filter(Boolean).slice(0, 60);
+    const used = (Array.isArray(avoid) ? avoid : []).filter(x => typeof x === "string" && x).map(x => x.slice(0, 200)).slice(0, 60);
     return {
       prompt: build(
         `Suggest 6 varied alternatives for "${field}": ${STORY_FIELDS[field]}. Fit the rest of the project and keep each under 20 words.\nDo not repeat: ${used.join(" | ") || "nothing yet"}`,
@@ -112,8 +122,8 @@ export const TASKS = {
   storyboard({project}) {
     return {
       prompt: build(
-        "Write a storyboard of 6 to 9 beats in this order: notice, freeze, approach, exchange, wardrobe, calibration, resume, first contact, consequence. Merge beats when the duration is short. Each beat has a title of 1 to 3 words and one or two sentences covering visible action and framing.",
-        projectNotes(project)),
+        "Write a storyboard of 6 to 9 beats in this order: notice, freeze, approach, exchange, wardrobe, calibration, resume, first contact, consequence. Merge beats when the duration is short. Each beat has a title of 1 to 3 words and one or two sentences covering visible action and framing. Follow the wardrobe transfer method, calibration, and canon rules.",
+        projectNotes(project, {swap: true})),
       schema: object({beats: {type: "array", items: object({title: str, description: str})}}),
       finish: out => {
         const beats = out.beats.slice(0, 12).map(b => [needText(b.title), needText(b.description)]);
@@ -125,7 +135,7 @@ export const TASKS = {
 
   // Rewrite the assembled template so it reads like one author wrote it.
   polish({text}) {
-    const source = clip(text, 30_000);
+    const source = readText(text, "The prompt", 60_000);
     if (!source) throw new InputError("There is no prompt to rewrite.");
     return {
       prompt: build(

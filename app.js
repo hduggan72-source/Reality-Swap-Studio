@@ -83,6 +83,7 @@ let format="cinematic",step="cast",openField="",draft=null,showDraft=false;
 let ai="none",defaultModel="",sessionToken="";
 try{sessionToken=sessionStorage.getItem("rssToken")||""}catch{/* storage unavailable */}
 const photos={swapper:"",target:""};
+let projectId=0,lastProjectId=0; // lets a late AI answer be matched to the project it was for
 
 const getPath=path=>path.split(".").reduce((o,k)=>o[k],state);
 function setPath(path,value){const keys=path.split("."),last=keys.pop();keys.reduce((o,k)=>o[k],state)[last]=value}
@@ -188,8 +189,8 @@ async function refreshStatus(){
 }
 // What the AI sees. Photos never leave the browser.
 function projectForAi(){
- const {premise,custom,swapper,target,story,wardrobeItems}=state;
- return structuredClone({premise,custom,swapper,target,story,wardrobeItems});
+ const {premise,custom,swapper,target,story,wardrobeItems,wardrobeMethod,calibration,rules}=state;
+ return structuredClone({premise,custom,swapper,target,story,wardrobeItems,wardrobeMethod,calibration,rules});
 }
 // Drops any field the user edited or locked while the request was running.
 function keepUntouched(patch,before){
@@ -227,12 +228,14 @@ async function runAi(btn){
  if(ai==="none"){$("settings").showModal();return}
  const name=btn.dataset.ai,id=[name,btn.dataset.who,btn.dataset.field].join(":");
  if(running.has(id))return;
- const task=aiTasks[name](btn),label=btn.textContent;
+ const task=aiTasks[name](btn),label=btn.textContent,forProject=projectId;
  const before=Object.fromEntries((task.paths||[]).map(p=>[p,getPath(p)]));
  running.add(id);btn.disabled=true;btn.textContent="Writing…";
  try{
   const out=await api("/api/ai",{task:name,input:task.input,model:$("model").value.trim()});
-  if(task.apply)task.apply(out);
+  // New ideas go to the shared library, so they are still useful in another project.
+  if(projectId!==forProject&&name!=="options")toast("The AI answer was for the previous project, so it was not used.");
+  else if(task.apply)task.apply(out);
   else{
    const all=task.patch(out),patch=keepUntouched(all,before),skipped=Object.keys(all).length-Object.keys(patch).length;
    applyPatch(patch,task.done+(skipped?" Your edits made meanwhile were kept.":""));
@@ -248,7 +251,19 @@ function shuffled(field){
 }
 function save(name,text,type){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 function clearPhotos(){document.querySelectorAll(".drop img").forEach(i=>{URL.revokeObjectURL(i.src);i.remove()});document.querySelectorAll(".drop input").forEach(i=>i.value="");photos.swapper=photos.target="";renderPrompt()}
-function replaceState(next,message){const old=state;state=next;sync();renderBeats();toast(message,()=>{state=old;sync();renderBeats()})}
+// Photos belong to the project being replaced, so they leave and return with it.
+function replaceState(next,message){
+ const old={state,projectId,photos:{...photos},images:[...document.querySelectorAll(".drop img")].map(img=>[img.parentElement,img])};
+ const swapIn=(nextState,id,names,images)=>{
+  state=nextState;projectId=id;Object.assign(photos,names);
+  document.querySelectorAll(".drop img").forEach(i=>i.remove());
+  document.querySelectorAll(".drop input").forEach(i=>i.value="");
+  images.forEach(([drop,img])=>drop.appendChild(img));
+  sync();renderBeats();
+ };
+ swapIn(next,++lastProjectId,{swapper:"",target:""},[]);
+ toast(message,()=>swapIn(old.state,old.projectId,old.photos,old.images));
+}
 const actions={
  "open-settings":()=>$("settings").showModal(),
  back:()=>showStep(steps[steps.indexOf(step)-1]),
